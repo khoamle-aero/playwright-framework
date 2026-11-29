@@ -1,0 +1,15 @@
+{
+  "login": [
+    { "persona": "standard user",  "username": "standard_user",           "password": "secret_sauce", "expected": "success" },
+    { "persona": "glitchy user",   "username": "performance_glitch_user", "password": "secret_sauce", "expected": "success", "slow": true },
+    { "persona": "problem user",   "username": "problem_user",            "password": "secret_sauce", "expected": "success" },
+    { "persona": "locked user",    "username": "locked_out_user",         "password": "secret_sauce", "expected": "locked" },
+    { "persona": "invalid user",   "username": "not_a_user",              "password": "wrong_pass",   "expected": "invalid" }
+  ],
+  "checkout": [
+    { "persona": "standard user", "username": "standard_user",           "password": "secret_sauce" },
+    { "persona": "glitchy user",  "username": "performance_glitch_user", "password": "secret_sauce", "slow": true },
+    { "persona": "problem user",  "username": "problem_user",            "password": "secret_sauce",
+      "knownIssue": "Last name field doesn't accept input, so checkout can't continue" }
+  ]
+}

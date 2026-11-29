@@ -43,4 +43,13 @@ export class CheckoutOverviewPage {
     await expect.soft(this.taxLabel).toHaveText(`Tax: ${this.formatDollars(expectedTax)}`);
     await expect.soft(this.totalLabel).toHaveText(`Total: ${this.formatDollars(expectedTotal)}`);
   }
+  
+  async finish(): Promise<void> {
+    await this.finishButton.click();
+  }
+
+  async expectOrderComplete(): Promise<void> {
+    await expect(this.page).toHaveURL(/checkout-complete/);
+    await expect(this.page.locator('[data-test="complete-header"]')).toHaveText('Thank you for your order!');
+ }
 }
