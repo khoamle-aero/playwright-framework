@@ -1,23 +1,40 @@
 [![Playwright Tests](https://github.com/khoamle-aero/playwright-framework/actions/workflows/playwright.yml/badge.svg)](https://github.com/khoamle-aero/playwright-framework/actions/workflows/playwright.yml)
+[![SQL DB Validation Tests](https://github.com/khoamle-aero/playwright-framework/actions/workflows/sql-db-validation.yml/badge.svg)](https://github.com/khoamle-aero/playwright-framework/actions/workflows/sql-db-validation.yml)
 
 # Playwright Automation Framework
 
-A TypeScript test automation framework demonstrating UI, API, and hybrid testing patterns, with a CI/CD pipeline running three layers in parallel on every push.
+A TypeScript test automation framework covering UI, API, hybrid, and database-layer testing across five public practice applications, with GitHub Actions CI/CD running the suites in parallel on every push.
 
-Built to showcase practical QA automation skills: Page Object Model design, API client architecture, cross-browser execution, visual regression, accessibility testing, manual/exploratory API testing via Postman, and a real GitHub Actions pipeline — including the kind of debugging (environment config, CI-specific failures, flaky test isolation, dependency lockfile drift) that comes up in day-to-day automation work.
+Built to showcase practical QA automation skills: Page Object Model design, custom Playwright fixtures, end-to-end e-commerce flows (login → cart → checkout with tax and total verification), API client architecture, visual regression, accessibility testing, SQL/DB validation, and Postman/Newman API testing, including the debugging that comes up in day-to-day automation work (environment config, CI-specific failures, flaky test isolation, dependency lockfile drift).
 
 ## What's demonstrated here
 
 | Area | Where |
 |---|---|
-| UI automation with Page Object Model | `src/pages/`, `src/tests/example.spec.ts` |
+| UI automation with Page Object Model | `src/pages/`, `src/tests/saucedemo/`, `src/tests/parabank/`, `src/tests/demoQA/` |
+| Custom fixtures that inject ready-to-use page objects | `src/fixtures/base.fixture.ts` |
+| E-commerce flow: login, sorting, cart, checkout | `src/tests/saucedemo/` |
+| Price, tax, and total calculation checks (cent-based math) | `src/tests/saucedemo/checkout.spec.ts` |
+| Data-driven tests generated from a list | `src/tests/demoQA/widgets.spec.ts` |
+| Registration, login, logout, and session tests | `src/tests/parabank/auth/` |
+| Visual regression testing | `src/tests/saucedemo/accessibility.spec.ts` (`toHaveScreenshot`) |
+| Accessibility testing (WCAG 2.0 A) | `src/tests/saucedemo/accessibility.spec.ts` (axe-core) |
 | API test automation (auth, full CRUD, negative cases) | `src/api/`, `src/tests/api/` |
 | Hybrid testing (API for setup, UI for verification) | `src/tests/api/hybrid-ui-api.spec.ts` |
+| Third-party API testing (status codes, schema, params) | `src/tests/api/openWeather/` |
+| SQL/database-layer validation | `sql-db-validation/` |
 | Manual/exploratory API testing (Postman + Newman) | `postman/` |
-| Visual regression testing | `src/tests/example.spec.ts` (`toHaveScreenshot`) |
-| Accessibility testing (WCAG 2.0 A) | `src/tests/example.spec.ts` (axe-core) |
-| Cross-browser execution | Chromium, Firefox, WebKit projects |
-| CI/CD pipeline (3 parallel jobs, artifacts) | `.github/workflows/playwright.yml` |
+| CI/CD pipelines with report artifacts | `.github/workflows/` |
+
+## Applications under test
+
+| App | Type | What's covered |
+|---|---|---|
+| [SauceDemo](https://www.saucedemo.com) | UI (e-commerce) | Login (valid, locked, invalid), price sorting, cart contents, checkout totals, visual regression, accessibility |
+| [ParaBank](https://parabank.parasoft.com/parabank/) | UI (banking) | Registration with generated data, login/logout, session handling, protected-page redirects |
+| [DemoQA](https://demoqa.com) | UI (widgets) | Accordion expand/collapse behavior |
+| [Restful-Booker](https://restful-booker.herokuapp.com) | API | Token auth, booking CRUD, unauthorized updates, hybrid UI + API |
+| [OpenWeather](https://openweathermap.org/api) | API | 200/401/404 responses, response structure, unit parameters |
 
 ## Project Structure
 
@@ -25,49 +42,60 @@ Built to showcase practical QA automation skills: Page Object Model design, API 
 playwright-framework/
 ├── src/
 │   ├── api/
-│   │   ├── clients/          # API client classes (one per resource, mirrors POM)
-│   │   │   ├── base-api-client.ts
-│   │   │   ├── auth.api.ts
-│   │   │   └── booking.api.ts
-│   │   └── types/             # TypeScript interfaces for API payloads
+│   │   ├── clients/              # API client classes (one per resource, mirrors POM)
+│   │   └── types/                # TypeScript interfaces for API payloads
 │   ├── fixtures/
-│   │   ├── base.fixture.ts    # Injects UI page objects into tests
-│   │   └── api.fixture.ts     # Injects API clients into tests
-│   ├── pages/                 # Page Object Model classes for UI tests
+│   │   ├── base.fixture.ts       # SauceDemo page objects (loginPage, inventoryPage, cartPage, checkout pages)
+│   │   ├── test-fixtures.ts      # ParaBank fixtures (registeredUser, loggedInPage)
+│   │   └── api.fixture.ts        # Injects API clients into tests
+│   ├── pages/
+│   │   ├── sauceDemo/            # LoginPage, InventoryPage, CartPage, CheckoutPage, CheckoutOverviewPage
+│   │   ├── parabank/             # LoginPage, RegistrationPage, AccountsOverviewPage
+│   │   └── demoQA/               # AccordionPage
 │   └── tests/
-│       ├── example.spec.ts    # UI: login, visual regression, accessibility
-│       └── api/                # API: auth, CRUD, hybrid UI+API
-├── postman/                    # Postman collection for manual/exploratory API testing
-├── test-data/                  # JSON test data (e.g. login credentials)
-├── config/                     # Environment configuration
-├── constants/                  # Shared URLs and selectors
-├── utilities/                  # Reusable helpers (waits, screenshots, etc.)
-├── reports/                     # HTML and JSON reports (generated)
-├── .github/workflows/           # CI pipeline
+│       ├── saucedemo/            # login, inventory, cart, checkout, accessibility + visual
+│       ├── parabank/auth/        # login and registration
+│       ├── demoQA/               # widgets
+│       └── api/                  # Restful-Booker auth/CRUD/hybrid + OpenWeather
+├── sql-db-validation/            # Standalone SQL/DB validation example (own README + workflow)
+├── postman/                      # Postman collection for manual/exploratory API testing
+├── test-data/                    # JSON test data (login credentials)
+├── config/                       # Environment configuration
+├── constants/                    # Shared URLs and selectors
+├── utilities/                    # Reusable helpers (data generation, waits, screenshots)
+├── .github/workflows/            # CI pipelines
 ├── playwright.config.ts
-└── .env.example                 # Template for local environment variables
+└── .env.example                  # Template for local environment variables
 ```
 
 ## Architecture notes
 
-**API layer mirrors the UI layer's design.** `BaseApiClient` plays the same role `BasePage` plays for UI tests: shared request/response handling that every resource-specific client (`AuthApiClient`, `BookingApiClient`) extends. Fixtures (`api.fixture.ts`) inject ready-to-use clients into tests the same way `base.fixture.ts` injects page objects — so switching between reading a UI test and an API test in this repo, the pattern is already familiar.
+**Fixtures replace repeated setup.** Instead of a `beforeEach` in every spec, `base.fixture.ts` defines page objects as Playwright fixtures. A test asks only for the state it needs: `{ loginPage }` gives an opened login page, and `{ inventoryPage }` gives a user already logged in on the inventory page. Fixtures build on each other (`inventoryPage` uses `loginPage`), so login steps are written once.
 
-**Two separate base URLs, one config.** UI tests run against [SauceDemo](https://saucedemo.com); API tests run against [Restful-Booker](https://restful-booker.herokuapp.com), a purpose-built API testing playground. `playwright.config.ts` defines a dedicated `api` project with its own `baseURL`, scoped via `testMatch`/`testIgnore` so the two suites never cross-contaminate.
+**Locators are scoped to the right element.** Product actions first find the one product card whose name matches exactly, then search inside it (`productCard(name).getByRole('button', { name: 'Add to cart' })`). That avoids strict-mode errors from six identical buttons and stops one product's price from being mistaken for another's.
 
-**The CRUD suite runs in serial, deliberately.** `booking-crud.spec.ts` uses `test.describe.configure({ mode: 'serial' })` because it exercises a real dependency chain — create → read → update → delete — where each step needs the ID from the previous one. This is called out explicitly in comments since `fullyParallel: true` is the project default, and this file is the intentional exception.
+**Checkout math is checked, not hardcoded.** `expectTotalsCalculatedCorrectly()` reads every item price on the overview page, converts to whole cents to avoid floating-point errors (`0.1 + 0.2 !== 0.3`), recalculates the item total, 8% tax, and grand total, and compares them to the page. It uses `expect.soft`, so one run reports every wrong value instead of stopping at the first.
 
-**Postman complements, not duplicates, the automated suite.** The `postman/` collection covers the same Restful-Booker CRUD flow as `src/tests/api/`, but exists to demonstrate manual/exploratory testing skill and Postman-specific technique (test scripts, collection variables chaining `token`/`bookingId` across requests) — a common day-to-day QA tool alongside code-based automation. It's runnable both in the Postman GUI and headlessly via Newman.
+**Each app has its own project.** `playwright.config.ts` defines one project per application, each with its own `baseURL` and `testDir`, so suites never pick up each other's tests. API-only specs run in a browserless project; the hybrid spec has a separate Chromium project because it needs a real `page`.
+
+**API layer mirrors the UI layer's design.** `BaseApiClient` plays the same role for API tests that page objects play for UI tests: shared request/response handling that `AuthApiClient` and `BookingApiClient` extend, injected into tests through `api.fixture.ts`.
+
+**The CRUD suite runs in serial, deliberately.** `booking-crud.spec.ts` uses `test.describe.configure({ mode: 'serial' })` because create → read → update → delete is a real dependency chain where each step needs the previous step's booking ID. Everything else runs fully parallel.
+
+**Database checks catch what responses hide.** The `sql-db-validation/` example queries the database directly after API calls, catching dropped fields or bad writes that a `201 Created` response wouldn't reveal. See its own [README](sql-db-validation/README.md).
+
+**Postman complements, not duplicates, the automated suite.** The `postman/` collection covers the Restful-Booker CRUD flow with Postman test scripts and collection variables chaining `token`/`bookingId` across requests, runnable in the Postman app or headlessly via Newman.
 
 ## Installation
 
 ```bash
-git clone <this-repo>
+git clone https://github.com/khoamle-aero/playwright-framework.git
 cd playwright-framework
 npm install
 npx playwright install
 ```
 
-Copy `.env.example` to `.env` and set `BASE_URL` if you want to override the default:
+Copy `.env.example` to `.env` to override any default URL:
 
 ```bash
 cp .env.example .env
@@ -75,22 +103,33 @@ cp .env.example .env
 
 ## Running Tests
 
-Run everything (UI + API):
+Run everything:
 
 ```bash
 npx playwright test
 ```
 
-Run just the UI suite:
+Run one application's suite:
 
 ```bash
-npx playwright test --project=chromium --project=firefox --project=webkit
+npx playwright test --project=saucedemo-chromium
+npx playwright test --project=parabank-chromium
+npx playwright test --project=demoQA-chromium
 ```
 
-Run just the API suite:
+Run the API suites:
 
 ```bash
-npx playwright test --project=api
+npx playwright test --project=restful-booker-api
+npx playwright test --project=restful-booker-hybrid-chromium
+npx playwright test --project=openweather-chromium
+```
+
+Run a single file or test:
+
+```bash
+npx playwright test src/tests/saucedemo/checkout.spec.ts
+npx playwright test -g "locked account"
 ```
 
 Run the Postman collection via Newman:
@@ -99,53 +138,62 @@ Run the Postman collection via Newman:
 npm run test:postman
 ```
 
-Run a specific file:
+Run the SQL/DB validation example:
 
 ```bash
-npx playwright test src/tests/example.spec.ts
+cd sql-db-validation
+npm install
+npm test
 ```
 
 Open the HTML report:
 
 ```bash
-npx playwright show-report reports/html
+npx playwright show-report
 ```
 
 ## Reporting
 
-- HTML report: `reports/html`
-- JSON report: `reports/results.json`
-- Screenshots, videos, and traces captured on failure/retry
-- Newman prints a pass/fail summary table to the console; an HTML report can be added via `newman-reporter-htmlextra`
+- HTML report, plus a list reporter in the console
+- Screenshots on failure; traces and videos kept for failed tests
+- One automatic retry in CI to separate real failures from flaky ones
+- CI uploads each job's report as a downloadable artifact
 
 ## Environment Configuration
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `BASE_URL` | UI test target | `https://example.com` |
-| `RESTFUL_BOOKER_URL` | API test target | `https://restful-booker.herokuapp.com` |
+| `SAUCEDEMO_URL` | SauceDemo UI tests | `https://www.saucedemo.com/` |
+| `PARABANK_URL` | ParaBank UI tests | `https://parabank.parasoft.com/parabank/` |
+| `DEMOQA_URL` | DemoQA UI tests | `https://demoqa.com` |
+| `RESTFUL_BOOKER_URL` | Restful-Booker API tests | `https://restful-booker.herokuapp.com` |
+| `OPENWEATHER_URL` | OpenWeather API tests | `https://api.openweathermap.org` |
+| `OPENWEATHER_API_KEY` | OpenWeather API key | none, set in `.env` |
 
 Override at runtime:
 
 ```bash
-BASE_URL=https://staging.example.com npx playwright test
+SAUCEDEMO_URL=https://staging.example.com npx playwright test --project=saucedemo-chromium
 ```
 
 ## CI/CD
 
-GitHub Actions runs three jobs in parallel on every push and pull request to `main`:
+**`playwright.yml`** runs three jobs in parallel on every push and pull request to `main`:
 
-- **`ui-tests`** — Chromium, Firefox, WebKit, with HTML/trace/video artifacts on failure
-- **`api-tests`** — auth, CRUD, and hybrid suites against Restful-Booker
-- **`postman-tests`** — the Postman collection, run headlessly via Newman
+- **`ui-tests`**: SauceDemo, ParaBank, DemoQA, and the hybrid UI + API suite in Chromium, with the HTML report uploaded as an artifact
+- **`api-tests`**: Restful-Booker auth and CRUD suites
+- **`postman-tests`**: the Postman collection, run headlessly via Newman
 
-All jobs upload their reports as downloadable artifacts, so a failure can be diagnosed without re-running locally.
+**`sql-db-validation.yml`** runs the database validation suite whenever files in `sql-db-validation/` change, and can also be started manually.
 
 ## Best Practices Followed
 
-- Selectors and API calls live in page objects / API clients, never inline in test files
-- Shared setup goes through fixtures, not repeated per-test
-- Test data lives in JSON files or is built via factory functions (`buildBooking()`), not hardcoded inline
-- Secrets and environment-specific values are never committed — `.env` is git-ignored, `.env.example` documents what's needed
-- Serial execution is used only where a genuine data dependency requires it, and is commented to explain why
-- `package-lock.json` is committed and kept in sync with `package.json` so `npm ci` behaves identically in CI and locally
+- Selectors and API calls live in page objects and API clients, never inline in test files
+- Shared setup goes through fixtures, not repeated `beforeEach` blocks
+- Locators prefer `data-test` attributes and roles, scoped to the element under test
+- Assertions use Playwright's auto-retrying `expect`, with no fixed sleeps
+- Money is compared in whole cents to avoid floating-point errors
+- Test data lives in JSON files or is generated (`generateCustomer()`, `buildBooking()`), not hardcoded inline
+- Secrets and environment-specific values belong in `.env` (git-ignored), with `.env.example` documenting what's needed
+- Serial execution is used only where a real data dependency requires it, with a comment explaining why
+- `package-lock.json` is committed and kept in sync so `npm ci` behaves the same in CI and locally
