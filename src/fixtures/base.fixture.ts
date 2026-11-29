@@ -1,20 +1,45 @@
 import { test as base, Page } from '@playwright/test';
-import { LoginPage } from '../pages/login.page';
-import { HomePage } from '../pages/HomePage';
+import { LoginPage } from '../pages/sauceDemo/LoginPage';
+import { InventoryPage } from '../pages/sauceDemo/InventoryPage';
+import { CartPage } from '../pages/sauceDemo/CartPage';
+import { CheckoutPage } from '../pages/sauceDemo/checkOutPage';
+import { CheckoutOverviewPage } from '../pages/sauceDemo/checkoutOverview';
+import userData from '../../test-data/login-users.json';
 
-type PageObjects = {
+type SauceDemoFixtures  = {
   loginPage: LoginPage;
-  homePage: HomePage;
+  inventoryPage: InventoryPage;
+  cartPage: CartPage;
+  checkoutPage: CheckoutPage;
+  checkoutOverviewPage: CheckoutOverviewPage;
 };
 
-export const test = base.extend<PageObjects>({
+export const test = base.extend<SauceDemoFixtures >({
   loginPage: async ({ page }, use) => {
-    await use(new LoginPage(page));
+    const loginPage = new LoginPage(page);
+    await loginPage.open();
+    await loginPage.expectLoginPage();
+    await use(loginPage);
   },
 
-  homePage: async ({ page }, use) => {
-    await use(new HomePage(page));
+  inventoryPage: async ({ page, loginPage }, use) => {
+    await loginPage.login(userData.validUser.username, userData.validUser.password);
+    const inventoryPage = new InventoryPage(page);
+    await inventoryPage.expectInventoryPage();
+    await use(inventoryPage);
   },
+
+  cartPage: async ({ page }, use) => {
+  await use(new CartPage(page));
+  },
+
+  checkoutPage: async ({ page }, use) => {
+    await use(new CheckoutPage(page));
+  },
+  
+  checkoutOverviewPage: async ({ page }, use) => {
+    await use(new CheckoutOverviewPage(page));
+  }
 });
 
 export { expect } from '@playwright/test';
