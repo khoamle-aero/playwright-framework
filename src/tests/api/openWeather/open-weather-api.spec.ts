@@ -1,9 +1,9 @@
-const { test, expect } = require('@playwright/test');
+import { test, expect } from '@playwright/test';
 
-// Configurations
-const API_KEY = process.env.OPENWEATHER_API_KEY || 'a7b26b7f75b09c2f31a5bd0470f5de19';
+const API_KEY = process.env.OPENWEATHER_API_KEY;
 
 test.describe('OpenWeather API Tests', () => {
+  test.skip(!API_KEY, 'OPENWEATHER_API_KEY is not set in .env');
 
   test('Should return current weather data for a valid city', async ({ request }) => {
     // 1. Send GET request

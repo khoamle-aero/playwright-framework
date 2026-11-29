@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { defineConfig, devices } from '@playwright/test';
 
 const parabankURL = process.env.PARABANK_URL || 'https://parabank.parasoft.com/parabank/';
