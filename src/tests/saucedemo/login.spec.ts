@@ -1,7 +1,7 @@
 import { test, expect } from '../../fixtures/base.fixture';
 import userData from '../../../test-data/login-users.json';
 import personas from '../../../test-data/personas.json';
-import type { LoginPersona } from '../../pages/sauceDemo/personas';
+import type { LoginPersona } from '../../types/persona';
 
 const loginPersonas = personas.login as LoginPersona[];
 
