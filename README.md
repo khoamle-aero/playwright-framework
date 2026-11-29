@@ -14,8 +14,9 @@ Built to showcase practical QA automation skills: Page Object Model design, cust
 | UI automation with Page Object Model | `src/pages/`, `src/tests/saucedemo/`, `src/tests/parabank/`, `src/tests/demoQA/` |
 | Custom fixtures that inject ready-to-use page objects | `src/fixtures/base.fixture.ts` |
 | E-commerce flow: login, sorting, cart, checkout | `src/tests/saucedemo/` |
+| Data-driven tests across user personas (JSON) | `test-data/personas.json`, `src/tests/saucedemo/login.spec.ts`, `checkout.spec.ts` |
+| Known-defect tracking with `test.fail()` | `src/tests/saucedemo/checkout.spec.ts` |
 | Price, tax, and total calculation checks (cent-based math) | `src/tests/saucedemo/checkout.spec.ts` |
-| Data-driven tests generated from a list | `src/tests/demoQA/widgets.spec.ts` |
 | Registration, login, logout, and session tests | `src/tests/parabank/auth/` |
 | Visual regression testing | `src/tests/saucedemo/accessibility.spec.ts` (`toHaveScreenshot`) |
 | Accessibility testing (WCAG 2.0 A) | `src/tests/saucedemo/accessibility.spec.ts` (axe-core) |
@@ -30,9 +31,9 @@ Built to showcase practical QA automation skills: Page Object Model design, cust
 
 | App | Type | What's covered |
 |---|---|---|
-| [SauceDemo](https://www.saucedemo.com) | UI (e-commerce) | Login (valid, locked, invalid), price sorting, cart contents, checkout totals, visual regression, accessibility |
+| [SauceDemo](https://www.saucedemo.com) | UI (e-commerce) | Login and checkout across 5 user personas, price sorting, cart contents, checkout totals, visual regression, accessibility |
 | [ParaBank](https://parabank.parasoft.com/parabank/) | UI (banking) | Registration with generated data, login/logout, session handling, protected-page redirects |
-| [DemoQA](https://demoqa.com) | UI (widgets) | Accordion expand/collapse behavior |
+| [DemoQA](https://demoqa.com) | UI (widgets) | Accordion expand/collapse behavior, with tests generated from a list of sections |
 | [Restful-Booker](https://restful-booker.herokuapp.com) | API | Token auth, booking CRUD, unauthorized updates, hybrid UI + API |
 | [OpenWeather](https://openweathermap.org/api) | API | 200/401/404 responses, response structure, unit parameters |
 
@@ -48,6 +49,7 @@ playwright-framework/
 │   │   ├── base.fixture.ts       # SauceDemo page objects (loginPage, inventoryPage, cartPage, checkout pages)
 │   │   ├── test-fixtures.ts      # ParaBank fixtures (registeredUser, loggedInPage)
 │   │   └── api.fixture.ts        # Injects API clients into tests
+│   ├── types/                    # Shared TypeScript types (persona data)
 │   ├── pages/
 │   │   ├── sauceDemo/            # LoginPage, InventoryPage, CartPage, CheckoutPage, CheckoutOverviewPage
 │   │   ├── parabank/             # LoginPage, RegistrationPage, AccountsOverviewPage
@@ -59,7 +61,7 @@ playwright-framework/
 │       └── api/                  # Restful-Booker auth/CRUD/hybrid + OpenWeather
 ├── sql-db-validation/            # Standalone SQL/DB validation example (own README + workflow)
 ├── postman/                      # Postman collection for manual/exploratory API testing
-├── test-data/                    # JSON test data (login credentials)
+├── test-data/                    # JSON test data (login credentials, user personas)
 ├── config/                       # Environment configuration
 ├── constants/                    # Shared URLs and selectors
 ├── utilities/                    # Reusable helpers (data generation, waits, screenshots)
@@ -75,6 +77,10 @@ playwright-framework/
 **Locators are scoped to the right element.** Product actions first find the one product card whose name matches exactly, then search inside it (`productCard(name).getByRole('button', { name: 'Add to cart' })`). That avoids strict-mode errors from six identical buttons and stops one product's price from being mistaken for another's.
 
 **Checkout math is checked, not hardcoded.** `expectTotalsCalculatedCorrectly()` reads every item price on the overview page, converts to whole cents to avoid floating-point errors (`0.1 + 0.2 !== 0.3`), recalculates the item total, 8% tax, and grand total, and compares them to the page. It uses `expect.soft`, so one run reports every wrong value instead of stopping at the first.
+
+**Tests are data-driven across user personas.** `test-data/personas.json` lists SauceDemo's built-in users (standard, performance-glitch, problem, locked-out) plus an invalid login, each with its expected outcome. The specs loop over that file and register one named test per persona, such as "locked user sees lockout error". Tests are grouped by expected outcome so each has one clear assertion path, `test.slow()` gives the deliberately slow user a longer timeout, and adding a persona means adding one JSON row with no new test code.
+
+**Known defects stay visible without breaking CI.** When a test exposes an application bug, it's marked with `test.fail()` and a description of the bug rather than weakened or deleted. The checkout total check, for example, found that SauceDemo displays `Item total: $59.980000000000004` for a Bike Light + Fleece Jacket order, a floating-point sum the app never rounds. That case is recorded in a dedicated known-defects test; the suite stays green, the report shows the bug, and Playwright flags the test as "unexpectedly passed" if the app is ever fixed.
 
 **Each app has its own project.** `playwright.config.ts` defines one project per application, each with its own `baseURL` and `testDir`, so suites never pick up each other's tests. API-only specs run in a browserless project; the hybrid spec has a separate Chromium project because it needs a real `page`.
 
@@ -168,7 +174,9 @@ npx playwright show-report
 | `DEMOQA_URL` | DemoQA UI tests | `https://demoqa.com` |
 | `RESTFUL_BOOKER_URL` | Restful-Booker API tests | `https://restful-booker.herokuapp.com` |
 | `OPENWEATHER_URL` | OpenWeather API tests | `https://api.openweathermap.org` |
-| `OPENWEATHER_API_KEY` | OpenWeather API key | none, set in `.env` |
+| `OPENWEATHER_API_KEY` | OpenWeather API key (OpenWeather tests skip when unset) | none, set in `.env` |
+
+`playwright.config.ts` loads `.env` automatically through `dotenv`. Keep real keys only in `.env`, which is git-ignored; `.env.example` lists the variable names with placeholder values.
 
 Override at runtime:
 
@@ -184,6 +192,8 @@ SAUCEDEMO_URL=https://staging.example.com npx playwright test --project=saucedem
 - **`api-tests`**: Restful-Booker auth and CRUD suites
 - **`postman-tests`**: the Postman collection, run headlessly via Newman
 
+**Visual baselines are compared, never overwritten, in CI.** The pipeline checks screenshots against the committed Linux baselines, so an unexpected visual change fails the run, and the uploaded artifact includes the expected, actual, and diff images. Baselines are updated only on purpose.
+
 **`sql-db-validation.yml`** runs the database validation suite whenever files in `sql-db-validation/` change, and can also be started manually.
 
 ## Best Practices Followed
@@ -193,7 +203,8 @@ SAUCEDEMO_URL=https://staging.example.com npx playwright test --project=saucedem
 - Locators prefer `data-test` attributes and roles, scoped to the element under test
 - Assertions use Playwright's auto-retrying `expect`, with no fixed sleeps
 - Money is compared in whole cents to avoid floating-point errors
+- Application bugs are documented with `test.fail()` instead of weakening assertions
 - Test data lives in JSON files or is generated (`generateCustomer()`, `buildBooking()`), not hardcoded inline
-- Secrets and environment-specific values belong in `.env` (git-ignored), with `.env.example` documenting what's needed
+- Secrets and environment-specific values live in `.env` (git-ignored), loaded through `dotenv`, with `.env.example` documenting what's needed and tests skipping cleanly when a key is missing
 - Serial execution is used only where a real data dependency requires it, with a comment explaining why
 - `package-lock.json` is committed and kept in sync so `npm ci` behaves the same in CI and locally
