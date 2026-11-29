@@ -25,20 +25,6 @@ jobs:
     - name: Run UI tests
       run: npx playwright test --project=parabank-chromium --project=saucedemo-chromium --project=demoQA-chromium --project=restful-booker-hybrid-chromium
     
-    - name: Commit and Push Updated Snapshots
-      if: ${{ !cancelled() }}
-      run: |
-        git config --global user.name "github-actions[bot]"
-        git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        if [ -n "$(git status --porcelain | grep '\.png')" ]; then
-          echo "New snapshots detected. Committing changes..."
-          git add src/tests/**/*.png
-          git commit -m "chore: auto-update Playwright visual regression snapshots [skip ci]"
-          git push origin HEAD:${{ github.head_ref || github.ref_name }}
-        else
-          echo "No snapshot variations found."
-        fi
-        
     - uses: actions/upload-artifact@v5
       if: ${{ !cancelled() }}
       with:
